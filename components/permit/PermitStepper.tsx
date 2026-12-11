@@ -224,7 +224,7 @@ export default function PermitStepper({ permit, compact = false }: PermitStepper
 
       {/* Stepper Graphic */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
-        {steps.map((step, idx) => {
+        {steps.map((step) => {
           const style = getStatusStyles(step.status)
           const Icon = step.icon
 

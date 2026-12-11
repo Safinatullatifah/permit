@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileText, Video, Image as ImageIcon, Trash2, UploadCloud } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type Materi = {
   id: string;
@@ -19,6 +21,7 @@ export default function MateriManagementPage() {
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Materi | null>(null);
 
   useEffect(() => {
     fetchMateri();
@@ -55,26 +58,26 @@ export default function MateriManagementPage() {
         if (fileInput) fileInput.value = "";
         
         fetchMateri();
-        alert("Berhasil mengunggah materi K3!");
+        toast.success("Berhasil mengunggah materi K3!");
       } else {
         const err = await res.json();
-        alert(err.error || "Gagal mengunggah");
+        toast.error(err.error || "Gagal mengunggah materi.");
       }
     } catch {
-      alert("Terjadi kesalahan jaringan");
+      toast.error("Terjadi kesalahan jaringan");
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Yakin ingin menghapus materi ini? File akan dihapus permanen.")) return;
-    
-    const res = await fetch(`/api/materi?id=${id}`, { method: "DELETE" });
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const res = await fetch(`/api/materi?id=${deleteTarget.id}`, { method: "DELETE" });
     if (res.ok) {
       fetchMateri();
+      toast.success("Materi K3 berhasil dihapus.");
     } else {
-      alert("Gagal menghapus materi");
+      toast.error("Gagal menghapus materi");
     }
   };
 
@@ -143,7 +146,7 @@ export default function MateriManagementPage() {
                 </span>
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)}>
+            <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(item)}>
               <Trash2 className="w-4 h-4 text-red-500" />
             </Button>
           </div>
@@ -152,6 +155,17 @@ export default function MateriManagementPage() {
           <p className="text-sm text-gray-500 col-span-full">Belum ada materi yang diunggah.</p>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Hapus Materi K3"
+        description={`Yakin ingin menghapus materi "${deleteTarget?.title}"? File akan dihapus permanen.`}
+        confirmLabel="Hapus"
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

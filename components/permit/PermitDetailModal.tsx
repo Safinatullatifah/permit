@@ -3,12 +3,10 @@
 import { useState } from "react"
 import Link from "next/link"
 import {
-  AlertTriangle,
   Building2,
   Calendar,
   CheckCircle2,
   Eye,
-  FileCheck,
   FileSpreadsheet,
   MapPin,
   MessageSquare,
@@ -25,6 +23,7 @@ import { PermitChatBox } from "@/components/chat/PermitChatBox"
 
 interface PermitDetailModalProps {
   permit: PermitRow
+  userRole?: string
   onClose: () => void
 }
 
@@ -40,7 +39,7 @@ function formatDate(iso: string): string {
   }
 }
 
-export default function PermitDetailModal({ permit, onClose }: PermitDetailModalProps) {
+export default function PermitDetailModal({ permit, userRole, onClose }: PermitDetailModalProps) {
   const [activeTab, setActiveTab] = useState<"detail" | "chat">("detail")
 
   return (
@@ -98,11 +97,12 @@ export default function PermitDetailModal({ permit, onClose }: PermitDetailModal
 
         {/* Content */}
         {activeTab === "chat" ? (
-          <div className="p-4 flex-1 overflow-hidden bg-gray-50/30">
+          <div className="p-4 h-[460px] max-h-[60vh] flex flex-col bg-gray-50/40">
             <PermitChatBox
               permitId={permit.id}
               permitNomor={permit.nomor}
               workName={permit.workName}
+              className="h-full"
             />
           </div>
         ) : (
@@ -291,13 +291,17 @@ export default function PermitDetailModal({ permit, onClose }: PermitDetailModal
 
       {/* Footer */}
         <div className="flex items-center justify-between px-6 py-3.5 border-t border-gray-200 bg-gray-50">
-          <Link
-            href={`/vendor/permits/${permit.id}/jsa`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition shadow-xs"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            Buka Dokumen JSA &amp; Peralatan
-          </Link>
+          {userRole === "VENDOR" && permit.picVerified === true && permit.status === "PENDING" ? (
+            <Link
+              href={`/vendor/permits/${permit.id}/jsa`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition shadow-xs"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              Buka Dokumen JSA &amp; Peralatan
+            </Link>
+          ) : (
+            <div />
+          )}
 
           <button
             type="button"

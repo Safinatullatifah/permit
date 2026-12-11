@@ -1,16 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   AlertTriangle,
   Building2,
-  Calendar,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  FileSpreadsheet,
   MapPin,
   Plus,
   Save,
@@ -331,17 +328,22 @@ export default function JsaForm({
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal menyimpan dokumen JSA.")
+        const msg = data.error || "Gagal menyimpan dokumen JSA."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
-      setSuccessMsg("Dokumen Job Safety Analysis (JSA) berhasil disimpan!")
+      const msg = "Dokumen Job Safety Analysis (JSA) berhasil disimpan!"
+      setSuccessMsg(msg)
+      toast.success(msg)
       setTimeout(() => {
         router.push(returnUrl)
         router.refresh()
       }, 1200)
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

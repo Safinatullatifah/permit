@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import {
   Users,
@@ -164,13 +165,17 @@ export function MemberPermitForm({
         throw new Error(data.message || "Gagal menyimpan data pekerja");
       }
 
-      setSuccessMessage("Data anggota pekerja dan PIC berhasil disimpan!");
+      const msg = "Data anggota pekerja dan PIC berhasil disimpan!";
+      setSuccessMessage(msg);
+      toast.success(msg);
       if (data.members) {
         setMembers(data.members);
       }
       router.refresh();
-    } catch (err: any) {
-      setErrorMessage(err.message || "Terjadi kesalahan koneksi");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan koneksi";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

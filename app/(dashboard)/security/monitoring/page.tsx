@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { LiveMonitoringTable, ActiveWorker } from "@/components/security/LiveMonitoringTable";
-import { Users, ShieldCheck, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 export default async function SecurityLiveMonitoringPage() {
@@ -87,29 +87,31 @@ export default async function SecurityLiveMonitoringPage() {
 
   const locations = distinctPermits.map((p) => p.location).filter(Boolean);
 
+  const isShe = session.user.role === "SHE";
+
   return (
     <div className="space-y-6 pb-12">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             Live Plant Workforce Monitoring
           </div>
-          <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-gray-900">
             Monitoring Pekerja Vendor Aktif di Pabrik
           </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             Daftar seluruh teknisi kontraktor yang saat ini berada di dalam area fasilitas untuk keselamatan dan kesiapan evakuasi darurat.
           </p>
         </div>
 
         <Link
-          href="/security"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors w-fit"
+          href={isShe ? "/she" : "/security"}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 shadow-2xs transition-colors w-fit"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Pos Gerbang (Scan QR)</span>
+          <span>{isShe ? "Kembali ke Dashboard SHE" : "Kembali ke Pos Gerbang (Scan QR)"}</span>
         </Link>
       </div>
 

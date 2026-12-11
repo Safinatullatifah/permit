@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
 import { verifyPermitSchema } from "@/lib/validations/permit"
+import { notifyRoles, notifyUsers, notifyVendorUsers } from "@/lib/notifications"
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -25,7 +26,10 @@ export async function POST(req: Request, context: RouteContext) {
       )
     }
 
-    const permit = await prisma.permit.findUnique({ where: { id } })
+    const permit = await prisma.permit.findUnique({
+      where: { id },
+      include: { jsa: { select: { id: true } } },
+    })
     if (!permit) {
       return NextResponse.json({ error: "Permit tidak ditemukan" }, { status: 404 })
     }
@@ -70,6 +74,54 @@ export async function POST(req: Request, context: RouteContext) {
         },
       })
 
+      if (isApproved) {
+        await Promise.all([
+          notifyVendorUsers({
+            vendorId: updated.vendorId,
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Disetujui PIC`,
+            message: `${updated.workName} lolos verifikasi awal PIC. Silakan lengkapi JSA, APD, dan daftar pekerja.`,
+            type: "PERMIT_VERIFIED",
+            link: "/vendor",
+            excludeUserId: session.user.id,
+          }),
+          notifyUsers({
+            userIds: [updated.userId],
+            permitId: updated.id,
+            title: `Verifikasi Awal PIC Disetujui (${updated.nomor})`,
+            message: `PIC Area telah menyetujui kesiapan lokasi untuk ${updated.workName}.`,
+            type: "PERMIT_VERIFIED",
+            link: "/user",
+            excludeUserId: session.user.id,
+          }),
+        ])
+      } else {
+        await Promise.all([
+          notifyUsers({
+            userIds: [updated.userId],
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Ditolak PIC`,
+            message: cleanRemark
+              ? `Alasan: ${cleanRemark}`
+              : `Permohonan ${updated.workName} ditolak pada verifikasi awal PIC.`,
+            type: "PERMIT_REJECTED",
+            link: "/user",
+            excludeUserId: session.user.id,
+          }),
+          notifyVendorUsers({
+            vendorId: updated.vendorId,
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Ditolak PIC`,
+            message: cleanRemark
+              ? `Alasan: ${cleanRemark}`
+              : `Permohonan ${updated.workName} ditolak pada verifikasi awal PIC.`,
+            type: "PERMIT_REJECTED",
+            link: "/vendor",
+            excludeUserId: session.user.id,
+          }),
+        ])
+      }
+
       return NextResponse.json({
         message: isApproved
           ? "Verifikasi awal PIC disetujui. Vendor dapat mulai melengkapi berkas."
@@ -107,6 +159,13 @@ export async function POST(req: Request, context: RouteContext) {
         )
       }
 
+      if (decision === "approve" && !permit.jsa) {
+        return NextResponse.json(
+          { error: "Vendor belum melengkapi dokumen JSA untuk permit ini" },
+          { status: 400 }
+        )
+      }
+
       const isApproved = decision === "approve"
       const updated = await prisma.permit.update({
         where: { id },
@@ -122,6 +181,54 @@ export async function POST(req: Request, context: RouteContext) {
           user: { select: { id: true, full_name: true } },
         },
       })
+
+      if (isApproved) {
+        await Promise.all([
+          notifyRoles({
+            roles: ["SHE"],
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Menunggu Approval SHE`,
+            message: `Aspek PO untuk ${updated.workName} telah diverifikasi oleh LP. Siap untuk review SHE.`,
+            type: "PERMIT_VERIFIED",
+            link: "/she",
+            excludeUserId: session.user.id,
+          }),
+          notifyUsers({
+            userIds: [updated.userId],
+            permitId: updated.id,
+            title: `Verifikasi LP Disetujui (${updated.nomor})`,
+            message: `LP telah menyetujui aspek PO untuk ${updated.workName}.`,
+            type: "PERMIT_VERIFIED",
+            link: "/user",
+            excludeUserId: session.user.id,
+          }),
+        ])
+      } else {
+        await Promise.all([
+          notifyUsers({
+            userIds: [updated.userId, updated.picId],
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Ditolak LP`,
+            message: cleanRemark
+              ? `Alasan: ${cleanRemark}`
+              : `Permohonan ${updated.workName} ditolak pada tahap verifikasi PO oleh LP.`,
+            type: "PERMIT_REJECTED",
+            link: "/user",
+            excludeUserId: session.user.id,
+          }),
+          notifyVendorUsers({
+            vendorId: updated.vendorId,
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Ditolak LP`,
+            message: cleanRemark
+              ? `Alasan: ${cleanRemark}`
+              : `Permohonan ${updated.workName} ditolak pada tahap verifikasi PO oleh LP.`,
+            type: "PERMIT_REJECTED",
+            link: "/vendor",
+            excludeUserId: session.user.id,
+          }),
+        ])
+      }
 
       return NextResponse.json({
         message: isApproved
@@ -167,6 +274,13 @@ export async function POST(req: Request, context: RouteContext) {
         )
       }
 
+      if (decision === "approve" && !permit.jsa) {
+        return NextResponse.json(
+          { error: "Vendor belum melengkapi dokumen JSA untuk permit ini" },
+          { status: 400 }
+        )
+      }
+
       const isApproved = decision === "approve"
       const updated = await prisma.permit.update({
         where: { id },
@@ -182,6 +296,54 @@ export async function POST(req: Request, context: RouteContext) {
           user: { select: { id: true, full_name: true } },
         },
       })
+
+      if (isApproved) {
+        await Promise.all([
+          notifyRoles({
+            roles: ["SHE"],
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Menunggu Approval SHE`,
+            message: `Verifikasi teknis SPK untuk ${updated.workName} telah disetujui PIC. Siap untuk review SHE.`,
+            type: "PERMIT_VERIFIED",
+            link: "/she",
+            excludeUserId: session.user.id,
+          }),
+          notifyUsers({
+            userIds: [updated.userId],
+            permitId: updated.id,
+            title: `Verifikasi Teknis PIC Disetujui (${updated.nomor})`,
+            message: `PIC telah menyetujui verifikasi teknis SPK untuk ${updated.workName}.`,
+            type: "PERMIT_VERIFIED",
+            link: "/user",
+            excludeUserId: session.user.id,
+          }),
+        ])
+      } else {
+        await Promise.all([
+          notifyUsers({
+            userIds: [updated.userId],
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Ditolak PIC`,
+            message: cleanRemark
+              ? `Alasan: ${cleanRemark}`
+              : `Permohonan ${updated.workName} ditolak pada verifikasi teknis SPK oleh PIC.`,
+            type: "PERMIT_REJECTED",
+            link: "/user",
+            excludeUserId: session.user.id,
+          }),
+          notifyVendorUsers({
+            vendorId: updated.vendorId,
+            permitId: updated.id,
+            title: `Permit ${updated.nomor} Ditolak PIC`,
+            message: cleanRemark
+              ? `Alasan: ${cleanRemark}`
+              : `Permohonan ${updated.workName} ditolak pada verifikasi teknis SPK oleh PIC.`,
+            type: "PERMIT_REJECTED",
+            link: "/vendor",
+            excludeUserId: session.user.id,
+          }),
+        ])
+      }
 
       return NextResponse.json({
         message: isApproved
@@ -240,6 +402,48 @@ export async function POST(req: Request, context: RouteContext) {
           user: { select: { id: true, full_name: true } },
         },
       })
+
+      const notifType = isApproved ? "PERMIT_APPROVED" : "PERMIT_REJECTED"
+      const sheTitle = isApproved
+        ? `Permit ${updated.nomor} Disetujui SHE (OPEN)`
+        : `Permit ${updated.nomor} Ditolak SHE`
+      const sheMessage = isApproved
+        ? `${updated.workName} telah disetujui penuh oleh SHE (${
+            isHighRiskDecision ? "Risiko Tinggi" : "Risiko Standar"
+          }). Pekerja dapat mengikuti Safety Induction.`
+        : cleanRemark
+        ? `Alasan penolakan SHE: ${cleanRemark}`
+        : `Permohonan ${updated.workName} ditolak oleh tim SHE.`
+
+      await Promise.all([
+        notifyUsers({
+          userIds: [updated.userId],
+          permitId: updated.id,
+          title: sheTitle,
+          message: sheMessage,
+          type: notifType,
+          link: "/user",
+          excludeUserId: session.user.id,
+        }),
+        notifyUsers({
+          userIds: [updated.picId],
+          permitId: updated.id,
+          title: sheTitle,
+          message: sheMessage,
+          type: notifType,
+          link: "/pic",
+          excludeUserId: session.user.id,
+        }),
+        notifyVendorUsers({
+          vendorId: updated.vendorId,
+          permitId: updated.id,
+          title: sheTitle,
+          message: sheMessage,
+          type: notifType,
+          link: "/vendor",
+          excludeUserId: session.user.id,
+        }),
+      ])
 
       return NextResponse.json({
         message: isApproved

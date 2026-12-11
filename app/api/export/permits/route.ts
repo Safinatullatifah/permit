@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PermitStatus, Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import * as XLSX from "xlsx";
@@ -11,22 +12,49 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const status = searchParams.get("status");
+    const rawStatus = searchParams.get("status")?.toUpperCase();
     const vendorId = searchParams.get("vendorId");
+    const q = searchParams.get("q")?.trim();
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
 
-    // Build filter
-    const whereClause: any = {};
+    // Map "ARCHIVED" tab alias to PermitStatus.CLOSED and validate enum
+    const mappedStatus = rawStatus === "ARCHIVED" ? "CLOSED" : rawStatus;
+    const validStatuses: PermitStatus[] = ["OPEN", "CLOSED", "REJECTED", "PENDING"];
 
-    if (status && status !== "ALL") {
-      whereClause.status = status;
+    // Build filter
+    const whereClause: Prisma.PermitWhereInput = {};
+
+    if (mappedStatus && mappedStatus !== "ALL") {
+      if (validStatuses.includes(mappedStatus as PermitStatus)) {
+        whereClause.status = mappedStatus as PermitStatus;
+      } else {
+        return NextResponse.json(
+          { message: "Parameter status tidak valid" },
+          { status: 400 }
+        );
+      }
     }
 
     if (session.user.role === "VENDOR" && session.user.vendorId) {
       whereClause.vendorId = session.user.vendorId;
+    } else if (session.user.role === "USER") {
+      whereClause.userId = session.user.id;
+    } else if (session.user.role === "PIC") {
+      whereClause.picId = session.user.id;
+    } else if (session.user.role === "LP") {
+      whereClause.poNumber = { not: null };
     } else if (vendorId) {
       whereClause.vendorId = vendorId;
+    }
+
+    if (q) {
+      whereClause.OR = [
+        { nomor: { contains: q, mode: "insensitive" } },
+        { workName: { contains: q, mode: "insensitive" } },
+        { location: { contains: q, mode: "insensitive" } },
+        { vendor: { name: { contains: q, mode: "insensitive" } } },
+      ];
     }
 
     if (startDate && endDate) {
@@ -107,14 +135,41 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // Create Worksheet & Workbook
-    const worksheet = XLSX.utils.json_to_sheet(rows);
+    // Create Worksheet & Workbook (preserve headers even when empty)
+    const PERMIT_HEADERS = [
+      "No",
+      "Nomor Permit",
+      "Nama Pekerjaan",
+      "Kategori Risiko",
+      "Vendor Pelaksana",
+      "Lokasi Kerja",
+      "Tanggal Mulai",
+      "Tanggal Selesai",
+      "Pemohon (User)",
+      "PIC Area",
+      "Dasar Dokumen",
+      "Verifikasi PIC Awal",
+      "Verifikasi LP / SPK",
+      "Approval SHE",
+      "Status Permit",
+      "PIC Vendor Lapangan",
+      "Tahapan JSA",
+      "Izin Khusus",
+      "Alat K3 Dipinjam",
+      "Total Pekerja",
+      "Lulus Safety Induction",
+      "Tanggal Pengajuan",
+    ];
+    const worksheet =
+      rows.length > 0
+        ? XLSX.utils.json_to_sheet(rows)
+        : XLSX.utils.aoa_to_sheet([PERMIT_HEADERS]);
 
     // Auto-fit column widths
-    const columnWidths = Object.keys(rows[0] || {}).map((key) => {
+    const columnWidths = PERMIT_HEADERS.map((key) => {
       let maxLen = key.length;
-      rows.forEach((r: any) => {
-        const valStr = String(r[key] || "");
+      rows.forEach((r: Record<string, unknown>) => {
+        const valStr = String(r[key] ?? "");
         if (valStr.length > maxLen) maxLen = valStr.length;
       });
       return { wch: Math.min(Math.max(maxLen + 2, 10), 45) };

@@ -106,21 +106,24 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: "Permit tidak ditemukan" }, { status: 404 })
     }
 
-    const isVendor = session.user.role === "VENDOR"
-    const isShe = session.user.role === "SHE"
-    const isOwner = session.user.id === permit.userId
-
-    if (!isVendor && !isShe && !isOwner) {
+    if (session.user.role !== "VENDOR") {
       return NextResponse.json(
-        { error: "Anda tidak memiliki wewenang untuk mengisi berkas izin khusus permit ini" },
+        { error: "Hanya akun Vendor pelaksana yang berwenang mengisi berkas izin khusus & APD" },
         { status: 403 }
       )
     }
 
-    if (isVendor && session.user.vendorId && session.user.vendorId !== permit.vendorId) {
+    if (session.user.vendorId && session.user.vendorId !== permit.vendorId) {
       return NextResponse.json(
         { error: "Permit ini tidak ditugaskan ke vendor Anda" },
         { status: 403 }
+      )
+    }
+
+    if (permit.picVerified !== true || permit.status !== "PENDING") {
+      return NextResponse.json(
+        { error: "Berkas izin khusus & APD hanya dapat diisi setelah verifikasi awal PIC dan selama status permit PENDING" },
+        { status: 400 }
       )
     }
 

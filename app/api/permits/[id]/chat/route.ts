@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { notifyUsers } from "@/lib/notifications";
 
 export async function GET(
   req: NextRequest,
@@ -226,23 +227,29 @@ export async function POST(
       vendorUsers.forEach((u) => recipientUserIds.add(u.id));
     }
 
-    // Create notifications for recipients
-    if (recipientUserIds.size > 0) {
-      const notifData = Array.from(recipientUserIds).map((uId) => ({
-        userId: uId,
+    // Also notify any previous participants in this permit's chat (e.g. LP or SHE reviewers)
+    const previousParticipants = await prisma.chatMessage.findMany({
+      where: {
         permitId: permit.id,
-        title: `Pesan baru di Permit ${permit.nomor}`,
-        message: `${session.user.name || "Seseorang"} (${session.user.role}): ${
-          message.length > 60 ? message.substring(0, 57) + "..." : message
-        }`,
-        type: "CHAT_MESSAGE",
-        link: `/permits/${permit.id}`,
-      }));
+        senderId: { not: session.user.id },
+      },
+      distinct: ["senderId"],
+      select: { senderId: true },
+    });
+    previousParticipants.forEach((p) => recipientUserIds.add(p.senderId));
 
-      await prisma.notification.createMany({
-        data: notifData,
-      });
-    }
+    // Create notifications for recipients
+    await notifyUsers({
+      userIds: Array.from(recipientUserIds),
+      permitId: permit.id,
+      title: `Pesan baru di Permit ${permit.nomor}`,
+      message: `${session.user.name || "Seseorang"} (${session.user.role}): ${
+        message.length > 60 ? message.substring(0, 57) + "..." : message
+      }`,
+      type: "CHAT_MESSAGE",
+      link: `/permits/${permit.id}/chat`,
+      excludeUserId: session.user.id,
+    });
 
     return NextResponse.json({
       success: true,

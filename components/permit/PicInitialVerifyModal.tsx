@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, X, XCircle } from "lucide-react"
 import type { PermitRow } from "./PermitTable"
@@ -43,14 +44,23 @@ export default function PicInitialVerifyModal({
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal memproses verifikasi awal PIC.")
+        const msg = data.error || "Gagal memproses verifikasi awal PIC."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
+      toast.success(
+        data.message ||
+          (decision === "approve"
+            ? "Verifikasi awal PIC disetujui."
+            : "Permit ditolak oleh PIC.")
+      )
       onClose()
       router.refresh()
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

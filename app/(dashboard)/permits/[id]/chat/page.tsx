@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { PermitChatBox } from "@/components/chat/PermitChatBox";
-import { ArrowLeft, MessageSquare, ShieldCheck } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import Link from "next/link";
 
 interface PermitChatPageProps {

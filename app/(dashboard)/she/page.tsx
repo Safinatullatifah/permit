@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma"
 import { getPaginatedPermits, serializePermitRows } from "@/lib/queries/permits"
 import PermitDashboardControls from "@/components/permit/PermitDashboardControls"
 import PermitTable from "@/components/permit/PermitTable"
-import { AlertTriangle, CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react"
+import { CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react"
 
 interface SheDashboardPageProps {
   searchParams?: Promise<{

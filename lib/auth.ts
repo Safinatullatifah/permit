@@ -42,7 +42,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = user.id
         token.role = user.role
         token.departmentId = user.departmentId
-        token.vendorId = (user as any).vendorId
+        token.vendorId = (user as { vendorId?: string }).vendorId
       }
       return token
     },

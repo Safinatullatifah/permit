@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { AlertCircle, RotateCcw, X } from "lucide-react"
 import type { PermitRow } from "./PermitTable"
@@ -85,14 +86,18 @@ export default function ReapproveModal({ permit, onClose }: ReapproveModalProps)
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal mengajukan ulang permit.")
+        const msg = data.error || "Gagal mengajukan ulang permit."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
+      toast.success(data.message || "Permit berhasil diajukan ulang (Re-Approve).")
       onClose()
       router.refresh()
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

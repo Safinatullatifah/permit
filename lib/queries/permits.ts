@@ -132,6 +132,7 @@ export async function getPaginatedPermits(params: PermitQueryParams) {
       vendor: { select: { id: true, name: true } },
       pic: { select: { id: true, full_name: true } },
       user: { select: { id: true, full_name: true } },
+      jsa: { select: { id: true } },
     },
     orderBy: buildOrderBy(sortBy, sortOrder),
     skip: (safePage - 1) * pageSize,
@@ -192,5 +193,6 @@ export function serializePermitRows(
     vendor: item.vendor,
     pic: item.pic,
     user: item.user,
+    hasJsa: Boolean(item.jsa),
   }))
 }

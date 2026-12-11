@@ -1,17 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   Building2,
-  Calendar,
   CheckCircle2,
   FileCheck2,
   FileText,
-  HardHat,
   MapPin,
-  Plus,
   Save,
   Shield,
   ShieldAlert,
@@ -272,9 +270,12 @@ export default function SpecialPermitsForm({
       const data = await res.json()
 
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal mengunggah dokumen bukti")
+        const msg = data.error || "Gagal mengunggah dokumen bukti"
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
+      toast.success("Dokumen bukti berhasil diunggah.")
 
       setSelectedSpecialPermits((prev) =>
         prev.map((sp) => {
@@ -291,6 +292,7 @@ export default function SpecialPermitsForm({
       )
     } catch {
       setErrorMsg("Kesalahan jaringan saat mengunggah dokumen")
+      toast.error("Kesalahan jaringan saat mengunggah dokumen")
     } finally {
       setUploadingFor(null)
     }
@@ -343,17 +345,22 @@ export default function SpecialPermitsForm({
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal menyimpan berkas permit khusus & APD.")
+        const msg = data.error || "Gagal menyimpan berkas permit khusus & APD."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
-      setSuccessMsg("Checklist Permit Khusus, Cek Keselamatan, dan APD berhasil disimpan!")
+      const msg = "Checklist Permit Khusus, Cek Keselamatan, dan APD berhasil disimpan!"
+      setSuccessMsg(msg)
+      toast.success(msg)
       setTimeout(() => {
         router.push(returnUrl)
         router.refresh()
       }, 1200)
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

@@ -21,7 +21,7 @@ export default function Navbar({ userName, role }: { userName: string, role: str
         {/* Tombol Logout menggunakan Server Action Auth.js */}
         <form action={async () => {
           "use server"
-          await signOut({ redirectTo: "/sign-in" })
+          await signOut({ redirectTo: "/sign-in?loggedOut=1" })
         }}>
           <button type="submit" className="text-sm bg-red-50 text-red-600 px-3 py-1.5 rounded-md hover:bg-red-100 transition-colors">
             Logout

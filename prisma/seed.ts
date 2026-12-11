@@ -80,6 +80,20 @@ async function main() {
       role: 'VENDOR',
       vendorId: vendor1.id,
     },
+    {
+      username: 'vendor_mitra',
+      password: 'password123',
+      full_name: 'PT Mitra Konstruksi Nusantara (Vendor)',
+      role: 'VENDOR',
+      vendorId: vendor2.id,
+    },
+    {
+      username: 'vendor_elektro',
+      password: 'password123',
+      full_name: 'CV Elektro Jaya Abadi (Vendor)',
+      role: 'VENDOR',
+      vendorId: vendor3.id,
+    },
   ]
 
   for (const userData of usersToSeed) {

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, FileCheck, X, XCircle } from "lucide-react"
 import type { PermitRow } from "./PermitTable"
@@ -40,14 +41,23 @@ export default function LpVerifyModal({ permit, onClose }: LpVerifyModalProps) {
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal memproses verifikasi LP.")
+        const msg = data.error || "Gagal memproses verifikasi LP."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
+      toast.success(
+        data.message ||
+          (decision === "approve"
+            ? "Verifikasi PO oleh LP disetujui."
+            : "Permit ditolak oleh LP.")
+      )
       onClose()
       router.refresh()
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

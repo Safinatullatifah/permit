@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import * as XLSX from "xlsx";
@@ -16,16 +17,21 @@ export async function GET(req: NextRequest) {
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
 
-    const whereClause: any = {};
+    const whereClause: Prisma.MemberRecordWhereInput = {};
+    const memberWhere: Prisma.MemberPermitWhereInput = {};
 
     if (session.user.role === "VENDOR" && session.user.vendorId) {
-      whereClause.member = { permit: { vendorId: session.user.vendorId } };
+      memberWhere.permit = { vendorId: session.user.vendorId };
     } else if (vendorId) {
-      whereClause.member = { permit: { vendorId } };
+      memberWhere.permit = { vendorId };
     }
 
     if (permitId) {
-      whereClause.member = { ...whereClause.member, permitId };
+      memberWhere.permitId = permitId;
+    }
+
+    if (Object.keys(memberWhere).length > 0) {
+      whereClause.member = memberWhere;
     }
 
     if (startDate && endDate) {
@@ -108,12 +114,37 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const ATTENDANCE_HEADERS = [
+      "No",
+      "Tanggal",
+      "Nama Pekerja",
+      "No. KTP / NIK",
+      "Posisi / Peran",
+      "No. Telepon",
+      "Kondisi Sehat",
+      "Vendor Rekanan",
+      "Nomor Permit",
+      "Nama Pekerjaan",
+      "Lokasi Proyek",
+      "Jam Masuk",
+      "Jam Keluar",
+      "Durasi di Pabrik",
+      "Status Kehadiran",
+      "Status Lembur (>8 Jam)",
+      "Nomor Sertifikat K3",
+      "Masa Berlaku K3",
+      "Catatan Gerbang",
+    ];
 
-    const columnWidths = Object.keys(rows[0] || {}).map((key) => {
+    const worksheet =
+      rows.length > 0
+        ? XLSX.utils.json_to_sheet(rows)
+        : XLSX.utils.aoa_to_sheet([ATTENDANCE_HEADERS]);
+
+    const columnWidths = ATTENDANCE_HEADERS.map((key) => {
       let maxLen = key.length;
-      rows.forEach((r: any) => {
-        const valStr = String(r[key] || "");
+      rows.forEach((r: Record<string, unknown>) => {
+        const valStr = String(r[key] ?? "");
         if (valStr.length > maxLen) maxLen = valStr.length;
       });
       return { wch: Math.min(Math.max(maxLen + 2, 10), 45) };

@@ -33,6 +33,27 @@ export default async function InductionPage({ params }: InductionPageProps) {
     notFound();
   }
 
+  if (member.permit.status !== "OPEN") {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-gray-200 rounded-2xl p-6 shadow-sm text-center space-y-3">
+          <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            Status Permit: {member.permit.status}
+          </div>
+          <h1 className="text-lg font-bold text-gray-900">
+            Safety Induction Belum Tersedia
+          </h1>
+          <p className="text-sm text-gray-600">
+            Portal Safety Induction &amp; Kuis K3 untuk permit{" "}
+            <span className="font-mono font-semibold">{member.permit.nomor}</span>{" "}
+            hanya dapat diakses setelah izin kerja disetujui penuh oleh SHE (status{" "}
+            <strong>OPEN</strong>).
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // Fetch active quizzes WITHOUT leaking `isCorrect` to the frontend client
   const quizzes = await prisma.quiz.findMany({
     where: { isActive: true },

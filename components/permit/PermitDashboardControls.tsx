@@ -3,8 +3,8 @@
 import { useEffect, useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Input } from "@/components/ui/input"
-import { Download, FileSpreadsheet, Search, X } from "lucide-react"
-import type { PermitTabKey } from "@/lib/queries/permits"
+import { FileSpreadsheet, Search, X } from "lucide-react"
+import { TAB_TO_STATUS, type PermitTabKey } from "@/lib/queries/permits"
 
 interface PermitDashboardControlsProps {
   activeTab: PermitTabKey
@@ -160,7 +160,9 @@ export default function PermitDashboardControls({
           </select>
 
           <a
-            href={`/api/export/permits?status=${activeTab.toUpperCase()}`}
+            href={`/api/export/permits?status=${TAB_TO_STATUS[activeTab]}${
+              query ? `&q=${encodeURIComponent(query)}` : ""
+            }`}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold shadow-2xs transition"
             title="Download laporan permit ke file Excel .xlsx"
           >

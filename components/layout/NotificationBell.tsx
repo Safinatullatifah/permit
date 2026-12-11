@@ -1,7 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bell, Check, ExternalLink, MessageSquare, AlertCircle, Info } from "lucide-react";
+import {
+  Bell,
+  CheckCircle2,
+  ExternalLink,
+  FileCheck,
+  MessageSquare,
+  AlertCircle,
+  Info,
+  XCircle,
+} from "lucide-react";
 import Link from "next/link";
 
 interface NotificationItem {
@@ -60,6 +69,42 @@ export function NotificationBell() {
       fetchNotifications();
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const getNotificationStyle = (type: string) => {
+    switch (type) {
+      case "CHAT_MESSAGE":
+        return {
+          bg: "bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300",
+          icon: <MessageSquare className="w-3.5 h-3.5" />,
+        };
+      case "PERMIT_APPROVED":
+        return {
+          bg: "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300",
+          icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+        };
+      case "PERMIT_REJECTED":
+        return {
+          bg: "bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300",
+          icon: <XCircle className="w-3.5 h-3.5" />,
+        };
+      case "JSA_SUBMITTED":
+      case "PERMIT_VERIFIED":
+        return {
+          bg: "bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300",
+          icon: <FileCheck className="w-3.5 h-3.5" />,
+        };
+      case "PERMIT_NEW":
+        return {
+          bg: "bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300",
+          icon: <AlertCircle className="w-3.5 h-3.5" />,
+        };
+      default:
+        return {
+          bg: "bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300",
+          icon: <Info className="w-3.5 h-3.5" />,
+        };
     }
   };
 
@@ -123,13 +168,16 @@ export function NotificationBell() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 flex items-center justify-center shrink-0 mt-0.5">
-                        {n.type === "CHAT_MESSAGE" ? (
-                          <MessageSquare className="w-3.5 h-3.5" />
-                        ) : (
-                          <Info className="w-3.5 h-3.5" />
-                        )}
-                      </div>
+                      {(() => {
+                        const style = getNotificationStyle(n.type);
+                        return (
+                          <div
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${style.bg}`}
+                          >
+                            {style.icon}
+                          </div>
+                        );
+                      })()}
                       <div>
                         <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
                           {n.title}

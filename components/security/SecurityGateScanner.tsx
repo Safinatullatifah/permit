@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
 import {
   Camera,
   Search,
@@ -12,8 +13,6 @@ import {
   LogOut,
   User,
   Building2,
-  MapPin,
-  Calendar,
   AlertTriangle,
   RefreshCw,
   QrCode,
@@ -93,7 +92,7 @@ export function SecurityGateScanner({
 
   // Scanner state
   const [isCameraActive, setIsCameraActive] = useState(false);
-  const scannerRef = useRef<any>(null);
+  const scannerRef = useRef<{ clear: () => Promise<void> } | null>(null);
   const scannerContainerId = "html5-qr-gate-scanner";
 
   // Stop camera when unmounting
@@ -102,7 +101,7 @@ export function SecurityGateScanner({
       if (scannerRef.current) {
         scannerRef.current
           .clear()
-          .catch((err: any) => console.warn("Failed to clear scanner on unmount", err));
+          .catch((err: unknown) => console.warn("Failed to clear scanner on unmount", err));
       }
     };
   }, []);
@@ -136,7 +135,11 @@ export function SecurityGateScanner({
           (decodedText: string) => {
             // Play a small beep audio using Web Audio API
             try {
-              const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+              const AudioContextClass =
+                window.AudioContext ||
+                (window as unknown as { webkitAudioContext: typeof AudioContext })
+                  .webkitAudioContext;
+              const audioCtx = new AudioContextClass();
               const osc = audioCtx.createOscillator();
               const gain = audioCtx.createGain();
               osc.connect(gain);
@@ -151,13 +154,16 @@ export function SecurityGateScanner({
 
             handleVerifyCode(decodedText);
           },
-          (errorMessage: string) => {
+          () => {
             // Frame parse error (ignore continuous scan errors)
           }
         );
       }, 300);
-    } catch (err: any) {
-      setErrorMsg("Gagal mengakses modul kamera scanner: " + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      const errText = "Gagal mengakses modul kamera scanner: " + msg;
+      setErrorMsg(errText);
+      toast.error(errText);
       setIsCameraActive(false);
     }
   };
@@ -170,7 +176,7 @@ export function SecurityGateScanner({
           setIsCameraActive(false);
           scannerRef.current = null;
         })
-        .catch((err: any) => {
+        .catch((err: unknown) => {
           console.warn("Failed to stop scanner", err);
           setIsCameraActive(false);
         });
@@ -200,8 +206,11 @@ export function SecurityGateScanner({
 
       setVerification(data);
       setSuccessMsg("Identitas pekerja berhasil diverifikasi.");
-    } catch (err: any) {
-      setErrorMsg(err.message || "Terjadi kesalahan saat verifikasi");
+      toast.success("Identitas pekerja berhasil diverifikasi.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat verifikasi";
+      setErrorMsg(msg);
+      toast.error(msg);
       setVerification(null);
     } finally {
       setIsLoading(false);
@@ -239,6 +248,7 @@ export function SecurityGateScanner({
       }
 
       setSuccessMsg(data.message);
+      toast.success(data.message);
       setGateNote("");
 
       // Update verification presence status
@@ -272,8 +282,10 @@ export function SecurityGateScanner({
       };
 
       setRecentActivities((prev) => [newAct, ...prev.slice(0, 9)]);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Gagal mencatat presensi");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mencatat presensi";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setIsActionLoading(false);
     }

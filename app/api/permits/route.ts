@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma"
 import { getPaginatedPermits } from "@/lib/queries/permits"
 import { createPermitSchema } from "@/lib/validations/permit"
 import { Prisma } from "@prisma/client"
+import { notifyUsers } from "@/lib/notifications"
 
 /**
  * Menghasilkan nomor permit berurutan harian dengan format WP-YYYYMMDD-XXXX.
@@ -67,6 +68,12 @@ export async function POST(req: Request) {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    if (session.user.role !== "USER") {
+      return NextResponse.json(
+        { error: "Hanya pemohon internal (role USER) yang dapat membuat permohonan permit" },
+        { status: 403 }
+      )
     }
 
     const body = await req.json()
@@ -133,6 +140,16 @@ export async function POST(req: Request) {
             pic: { select: { id: true, full_name: true } },
             user: { select: { id: true, full_name: true } },
           },
+        })
+
+        await notifyUsers({
+          userIds: [picId],
+          permitId: permit.id,
+          title: `Permit Baru Menunggu Verifikasi PIC (${permit.nomor})`,
+          message: `${permit.workName} (${permit.vendor.name}) memerlukan verifikasi awal lokasi oleh Anda.`,
+          type: "PERMIT_NEW",
+          link: "/pic",
+          excludeUserId: session.user.id,
         })
 
         return NextResponse.json(

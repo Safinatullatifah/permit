@@ -85,8 +85,22 @@ export async function POST(
       );
     }
 
-    if (session.user.role === "VENDOR" && permit.vendorId !== session.user.vendorId) {
+    if (session.user.role !== "VENDOR") {
+      return NextResponse.json(
+        { message: "Hanya akun Vendor pelaksana yang berwenang mengelola daftar pekerja" },
+        { status: 403 }
+      );
+    }
+
+    if (permit.vendorId !== session.user.vendorId) {
       return NextResponse.json({ message: "Akses ditolak" }, { status: 403 });
+    }
+
+    if (permit.picVerified !== true || (permit.status !== "PENDING" && permit.status !== "OPEN")) {
+      return NextResponse.json(
+        { message: "Daftar pekerja hanya dapat dikelola setelah verifikasi awal PIC dan sebelum permit ditutup/ditolak" },
+        { status: 400 }
+      );
     }
 
     const body = await req.json();

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -67,15 +68,25 @@ export default function CreatePermitForm({
 
       const result = await res.json()
       if (!res.ok) {
-        setServerError(result.error || "Gagal menyimpan permohonan permit.")
+        const msg = result.error || "Gagal menyimpan permohonan permit."
+        setServerError(msg)
+        toast.error(msg)
         return
       }
 
-      setCreatedNomor(result.permit?.nomor || null)
+      const nomor = result.permit?.nomor || null
+      setCreatedNomor(nomor)
+      toast.success(
+        nomor
+          ? `Permohonan permit ${nomor} berhasil dibuat!`
+          : "Permohonan permit berhasil dibuat!"
+      )
       router.push("/user")
       router.refresh()
     } catch {
-      setServerError("Terjadi kesalahan jaringan saat mengirim permohonan permit.")
+      const msg = "Terjadi kesalahan jaringan saat mengirim permohonan permit."
+      setServerError(msg)
+      toast.error(msg)
     }
   }
 

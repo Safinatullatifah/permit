@@ -1,22 +1,19 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   Box,
   Building2,
-  Calendar,
   CheckCircle2,
-  Clock,
-  Layers,
   MapPin,
   Package,
   Plus,
   Save,
   ShieldCheck,
   Trash2,
-  Wrench,
 } from "lucide-react"
 
 export interface MasterBorrowedItemOption {
@@ -190,17 +187,22 @@ export default function BorrowedEquipmentForm({
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal menyimpan pengajuan peminjaman alat K3.")
+        const msg = data.error || "Gagal menyimpan pengajuan peminjaman alat K3."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
-      setSuccessMsg("Daftar peminjaman alat K3 dan material bawaan berhasil disimpan!")
+      const msg = "Daftar peminjaman alat K3 dan material bawaan berhasil disimpan!"
+      setSuccessMsg(msg)
+      toast.success(msg)
       setTimeout(() => {
         router.push(returnUrl)
         router.refresh()
       }, 1200)
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

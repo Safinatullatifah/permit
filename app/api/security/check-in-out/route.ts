@@ -8,6 +8,12 @@ export async function POST(req: NextRequest) {
     if (!session?.user) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
+    if (session.user.role !== "SECURITY") {
+      return NextResponse.json(
+        { message: "Hanya petugas Pos Security yang berwenang mencatat Check-In/Check-Out" },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json();
     const { memberId, action, catatan } = body as {
@@ -26,6 +32,8 @@ export async function POST(req: NextRequest) {
     const member = await prisma.memberPermit.findUnique({
       where: { id: memberId },
       include: {
+        permit: true,
+        certificate: true,
         records: {
           orderBy: { createdAt: "desc" },
           take: 1,
@@ -44,6 +52,28 @@ export async function POST(req: NextRequest) {
     const now = new Date();
 
     if (action === "CHECK_IN") {
+      if (member.permit.status !== "OPEN") {
+        return NextResponse.json(
+          { message: `Check-In ditolak: Status permit ${member.permit.nomor} adalah ${member.permit.status} (harus OPEN)` },
+          { status: 400 }
+        );
+      }
+      if (!member.isHealthy) {
+        return NextResponse.json(
+          { message: `Check-In ditolak: Pekerja ${member.name} tercatat dalam kondisi tidak sehat` },
+          { status: 400 }
+        );
+      }
+      if (
+        !member.certificate ||
+        !member.certificate.isValid ||
+        new Date(member.certificate.expiredAt) <= now
+      ) {
+        return NextResponse.json(
+          { message: `Check-In ditolak: Pekerja ${member.name} belum memiliki sertifikat induksi K3 yang masih berlaku` },
+          { status: 400 }
+        );
+      }
       // Check if already checked in and hasn't checked out
       if (latestRecord && latestRecord.jamMasuk && !latestRecord.jamKeluar) {
         return NextResponse.json(

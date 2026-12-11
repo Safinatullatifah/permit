@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { SecurityGateScanner } from "@/components/security/SecurityGateScanner";
-import { ShieldCheck, Users, LogIn, LogOut, Activity } from "lucide-react";
+import { ShieldCheck, Users, LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 
 export default async function SecurityGatePage() {

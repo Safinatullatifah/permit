@@ -43,6 +43,13 @@ export async function POST(
       );
     }
 
+    if (member.permit.status !== "OPEN") {
+      return NextResponse.json(
+        { message: "Safety Induction & kuis K3 hanya dapat dikerjakan setelah permit berstatus OPEN" },
+        { status: 400 }
+      );
+    }
+
     // Get active quizzes and their choices
     const quizzes = await prisma.quiz.findMany({
       where: { isActive: true },

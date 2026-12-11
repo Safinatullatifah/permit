@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import QRCode from "qrcode";
 import {
   ShieldCheck,
@@ -18,9 +19,9 @@ import {
   MapPin,
   Building2,
   User,
-  Clock,
   ArrowRight,
 } from "lucide-react";
+import Image from "next/image";
 
 interface Choice {
   id: string;
@@ -130,7 +131,9 @@ export function SafetyInductionPortal({
 
   const handleSubmitQuiz = async () => {
     if (!isAllAnswered) {
-      setErrorMessage("Harap jawab semua pertanyaan kuis sebelum mengirimkan!");
+      const msg = "Harap jawab semua pertanyaan kuis sebelum mengirimkan!";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
@@ -156,9 +159,16 @@ export function SafetyInductionPortal({
       if (data.certificate) {
         setCertificate(data.certificate);
       }
+      if (data.quizResult?.isPassed) {
+        toast.success("Selamat! Anda lulus kuis K3 dan e-Certificate telah diterbitkan.");
+      } else {
+        toast.warning("Skor belum memenuhi batas kelulusan. Silakan coba kembali.");
+      }
       setActiveTab("result");
-    } catch (err: any) {
-      setErrorMessage(err.message || "Terjadi kesalahan koneksi");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan koneksi";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -659,7 +669,7 @@ export function SafetyInductionPortal({
                       {/* Center: QR Code */}
                       <div className="flex flex-col items-center justify-center">
                         {qrCodeUrl ? (
-                          <img
+                          <Image
                             src={qrCodeUrl}
                             alt="QR Code Sertifikat"
                             className="w-24 h-24 border border-slate-300 p-1 rounded-lg shadow-2xs"

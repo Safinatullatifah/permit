@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
 import { reapprovePermitSchema } from "@/lib/validations/permit"
+import { notifyUsers } from "@/lib/notifications"
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -99,6 +100,16 @@ export async function POST(req: Request, context: RouteContext) {
         pic: { select: { id: true, full_name: true } },
         user: { select: { id: true, full_name: true } },
       },
+    })
+
+    await notifyUsers({
+      userIds: [updated.picId],
+      permitId: updated.id,
+      title: `Permit Diajukan Ulang (${updated.nomor})`,
+      message: `${updated.workName} (${updated.vendor.name}) telah direvisi dan diajukan ulang untuk verifikasi awal PIC.`,
+      type: "PERMIT_NEW",
+      link: "/pic",
+      excludeUserId: session.user.id,
     })
 
     return NextResponse.json({

@@ -129,6 +129,15 @@ export default async function VendorJsaPage({ params }: VendorJsaPageProps) {
       }
     : null
 
+  const returnUrlByRole: Record<string, string> = {
+    VENDOR: "/vendor",
+    PIC: "/pic",
+    LP: "/lp",
+    SHE: "/she",
+    USER: "/user",
+  }
+  const returnUrl = returnUrlByRole[session.user.role] || "/user"
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="border-b border-gray-200 pb-4">
@@ -144,7 +153,7 @@ export default async function VendorJsaPage({ params }: VendorJsaPageProps) {
         permit={serializedPermit}
         initialJsa={serializedJsa}
         availableElectrical={availableElectrical}
-        returnUrl="/vendor"
+        returnUrl={returnUrl}
       />
     </div>
   )

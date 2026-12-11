@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
@@ -40,14 +41,18 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Query member based on extracted or direct codes
+    const orConditions: Prisma.MemberPermitWhereInput[] = [
+      extractedMemberId ? { id: extractedMemberId } : { id: cleanCode },
+      { certificate: { nomor: cleanCode } },
+      { idCardNumber: cleanCode },
+    ];
+    if (extractedCertNumber) {
+      orConditions.push({ certificate: { nomor: extractedCertNumber } });
+    }
+
     const member = await prisma.memberPermit.findFirst({
       where: {
-        OR: [
-          extractedMemberId ? { id: extractedMemberId } : { id: cleanCode },
-          extractedCertNumber ? { certificate: { nomor: extractedCertNumber } } : undefined,
-          { certificate: { nomor: cleanCode } },
-          { idCardNumber: cleanCode },
-        ].filter(Boolean) as any,
+        OR: orConditions,
       },
       include: {
         permit: {

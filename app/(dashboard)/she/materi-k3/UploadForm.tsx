@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 
 export default function UploadForm() {
   const router = useRouter()
@@ -23,11 +24,11 @@ export default function UploadForm() {
     setIsUploading(false)
 
     if (response.ok) {
-      alert("Materi K3 berhasil diunggah!")
+      toast.success("Materi K3 berhasil diunggah!")
       form.reset()
       router.refresh() // Refresh halaman agar tabel terupdate
     } else {
-      alert("Gagal mengunggah materi.")
+      toast.error("Gagal mengunggah materi.")
     }
   }
 

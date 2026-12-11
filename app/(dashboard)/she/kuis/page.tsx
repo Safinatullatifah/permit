@@ -1,9 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import Image from "next/image"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   CheckCircle2,
   Edit3,
@@ -56,6 +58,7 @@ export default function BankSoalKuisPage() {
   const [removeExistingImage, setRemoveExistingImage] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [deleteQuizId, setDeleteQuizId] = useState<string | null>(null)
 
   const fetchQuizzes = async () => {
     setIsLoading(true)
@@ -157,14 +160,17 @@ export default function BankSoalKuisPage() {
 
     if (!trimmedQuestion) {
       setErrorMsg("Pertanyaan soal wajib diisi.")
+      toast.error("Pertanyaan soal wajib diisi.")
       return
     }
     if (cleanedChoices.some((c) => !c.text)) {
       setErrorMsg("Semua teks opsi pilihan ganda wajib diisi.")
+      toast.error("Semua teks opsi pilihan ganda wajib diisi.")
       return
     }
     if (cleanedChoices.filter((c) => c.isCorrect).length !== 1) {
       setErrorMsg("Pilih tepat 1 kunci jawaban yang benar.")
+      toast.error("Pilih tepat 1 kunci jawaban yang benar.")
       return
     }
 
@@ -187,14 +193,20 @@ export default function BankSoalKuisPage() {
       const data = await res.json()
 
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal menyimpan soal kuis.")
+        const msg = data.error || "Gagal menyimpan soal kuis."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
+      toast.success(
+        editingId ? "Soal kuis berhasil diperbarui." : "Soal kuis berhasil ditambahkan."
+      )
       resetForm()
       await fetchQuizzes()
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan saat menyimpan soal.")
+      toast.error("Terjadi kesalahan jaringan saat menyimpan soal.")
     } finally {
       setIsSubmitting(false)
     }
@@ -213,25 +225,34 @@ export default function BankSoalKuisPage() {
             item.id === quiz.id ? { ...item, isActive: !quiz.isActive } : item
           )
         )
+        toast.success(
+          !quiz.isActive ? "Soal kuis diaktifkan." : "Soal kuis dinonaktifkan."
+        )
       }
     } catch {
-      alert("Gagal mengubah status soal.")
+      toast.error("Gagal mengubah status soal.")
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Yakin ingin menghapus soal kuis ini secara permanen?")) return
+  const handleDelete = (id: string) => {
+    setDeleteQuizId(id)
+  }
+
+  const confirmDeleteQuiz = async () => {
+    if (!deleteQuizId) return
+    const id = deleteQuizId
     try {
       const res = await fetch(`/api/quizzes?id=${id}`, { method: "DELETE" })
       if (res.ok) {
         if (editingId === id) resetForm()
         setQuizzes((prev) => prev.filter((item) => item.id !== id))
+        toast.success("Soal kuis berhasil dihapus.")
       } else {
         const err = await res.json()
-        alert(err.error || "Gagal menghapus soal.")
+        toast.error(err.error || "Gagal menghapus soal.")
       }
     } catch {
-      alert("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     }
   }
 
@@ -569,6 +590,17 @@ export default function BankSoalKuisPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteQuizId)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteQuizId(null)
+        }}
+        title="Hapus Soal Kuis"
+        description="Yakin ingin menghapus soal kuis ini secara permanen?"
+        confirmLabel="Hapus"
+        onConfirm={confirmDeleteQuiz}
+      />
     </div>
   )
 }

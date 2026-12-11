@@ -4,39 +4,38 @@ import prisma from "@/lib/prisma"
 import { Prisma, Role } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 
+const PATH = "/she/users"
+
 // CREATE: Tambah User (Internal, Pengawas, PIC, dll)
 export async function createUser(formData: FormData) {
-  const username = formData.get("username") as string
-  const password = formData.get("password") as string
-  const fullName = formData.get("fullName") as string
+  const username = String(formData.get("username") ?? "").trim()
+  const password = String(formData.get("password") ?? "")
+  const fullName = String(formData.get("fullName") ?? "").trim()
   const role = formData.get("role") as Role
-  const departmentId = formData.get("departmentId") as string
+  const departmentId = String(formData.get("departmentId") ?? "").trim()
 
   if (!username || !password || !fullName || !role) {
-    return { error: "Semua kolom wajib diisi" }
+    return { error: "Username, password, nama lengkap, dan role wajib diisi" }
   }
 
   try {
-    // 1. Buat kerangka datanya terlebih dahulu
     const userData: Prisma.UserUncheckedCreateInput = {
       username,
-      password, // Ingat: di production, password ini wajib di-hash (misal pakai bcrypt)
+      password,
       full_name: fullName,
       role,
     }
 
-    // 2. Jika user memilih departemen (nilainya tidak kosong), baru kita masukkan ke dalam kerangka
     if (departmentId) {
       userData.departmentId = departmentId
     }
 
-    // 3. Simpan ke database
     await prisma.user.create({
-      data: userData
+      data: userData,
     })
 
-    revalidatePath("/she/users")
-    return { success: true }
+    revalidatePath(PATH)
+    return { success: true, message: `Pengguna "${username}" berhasil ditambahkan.` }
   } catch {
     return { error: "Gagal menyimpan user. Username mungkin sudah digunakan." }
   }
@@ -47,10 +46,46 @@ export async function getUsers() {
   try {
     return await prisma.user.findMany({
       include: { department: true },
-      orderBy: { id: 'desc' }
+      orderBy: { created_at: "desc" },
     })
   } catch {
     return []
+  }
+}
+
+// UPDATE: Perbarui data pengguna (password opsional jika tidak diubah)
+export async function updateUser(id: string, formData: FormData) {
+  const username = String(formData.get("username") ?? "").trim()
+  const password = String(formData.get("password") ?? "").trim()
+  const fullName = String(formData.get("fullName") ?? "").trim()
+  const role = formData.get("role") as Role
+  const departmentId = String(formData.get("departmentId") ?? "").trim()
+
+  if (!username || !fullName || !role) {
+    return { error: "Username, nama lengkap, dan role wajib diisi" }
+  }
+
+  try {
+    const updateData: Prisma.UserUncheckedUpdateInput = {
+      username,
+      full_name: fullName,
+      role,
+      departmentId: departmentId || null,
+    }
+
+    if (password) {
+      updateData.password = password
+    }
+
+    await prisma.user.update({
+      where: { id },
+      data: updateData,
+    })
+
+    revalidatePath(PATH)
+    return { success: true, message: `Data pengguna "${username}" berhasil diperbarui.` }
+  } catch {
+    return { error: "Gagal memperbarui user. Username mungkin sudah digunakan." }
   }
 }
 
@@ -58,12 +93,11 @@ export async function getUsers() {
 export async function deleteUser(id: string) {
   try {
     await prisma.user.delete({
-      where: { id }
+      where: { id },
     })
-    revalidatePath("/she/users")
-    return { success: true }
+    revalidatePath(PATH)
+    return { success: true, message: "Pengguna berhasil dihapus." }
   } catch {
-    return { error: "Gagal menghapus user" }
+    return { error: "Gagal menghapus user (mungkin masih terkait dengan data permit)" }
   }
 }
-

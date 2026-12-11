@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { toast } from "sonner"
 import type { PermitStatus } from "@prisma/client"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   ArrowDown,
   ArrowUp,
@@ -15,6 +17,7 @@ import {
   FileSpreadsheet,
   RotateCcw,
   ShieldCheck,
+  Archive,
 } from "lucide-react"
 import PermitStatusBadge from "./PermitStatusBadge"
 import PicInitialVerifyModal from "./PicInitialVerifyModal"
@@ -48,6 +51,7 @@ export interface PermitRow {
   vendor: { id: string; name: string }
   pic: { id: string; full_name: string }
   user: { id: string; full_name: string }
+  hasJsa?: boolean
 }
 
 interface PermitTableProps {
@@ -105,6 +109,30 @@ export default function PermitTable({
   const [selectedForSheVerify, setSelectedForSheVerify] = useState<PermitRow | null>(null)
   const [selectedForReapprove, setSelectedForReapprove] = useState<PermitRow | null>(null)
   const [selectedForDetail, setSelectedForDetail] = useState<PermitRow | null>(null)
+  const [selectedForClose, setSelectedForClose] = useState<PermitRow | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
+
+  const handleClosePermit = async () => {
+    if (!selectedForClose) return
+    const target = selectedForClose
+    setIsClosing(true)
+    try {
+      const res = await fetch(`/api/permits/${target.id}/close`, {
+        method: "POST",
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || "Gagal menutup permit.")
+        return
+      }
+      toast.success(data.message || `Permit ${target.nomor} berhasil ditutup.`)
+      router.refresh()
+    } catch {
+      toast.error("Terjadi kesalahan jaringan saat menutup permit.")
+    } finally {
+      setIsClosing(false)
+    }
+  }
 
   const showActionColumn =
     viewerRole === "PIC" || viewerRole === "LP" || viewerRole === "SHE" || viewerRole === "USER"
@@ -296,14 +324,20 @@ export default function PermitTable({
                             permit.picVerified === true &&
                             permit.status === "PENDING" &&
                             permit.userVerified === null ? (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedForPicSpkVerify(permit)}
-                              className="inline-flex items-center gap-1.5 bg-blue-700 text-white px-3 py-1.5 rounded-md text-xs font-medium hover:bg-blue-800 transition shadow-sm"
-                            >
-                              <FileSpreadsheet className="w-3.5 h-3.5" />
-                              Verifikasi SPK
-                            </button>
+                            permit.hasJsa ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedForPicSpkVerify(permit)}
+                                className="inline-flex items-center gap-1.5 bg-blue-700 text-white px-3 py-1.5 rounded-md text-xs font-medium hover:bg-blue-800 transition shadow-sm"
+                              >
+                                <FileSpreadsheet className="w-3.5 h-3.5" />
+                                Verifikasi SPK
+                              </button>
+                            ) : (
+                              <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
+                                Tunggu JSA Vendor
+                              </span>
+                            )
                           ) : !permit.poNumber && permit.userVerified === true ? (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 px-2.5 py-1 rounded-md border border-green-200">
                               <CheckCircle2 className="w-3.5 h-3.5" /> SPK OK
@@ -344,14 +378,20 @@ export default function PermitTable({
                               Tunggu PIC
                             </span>
                           ) : permit.status === "PENDING" && permit.lpVerified === null ? (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedForLpVerify(permit)}
-                              className="inline-flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-md text-xs font-medium hover:bg-slate-800 transition"
-                            >
-                              <FileCheck className="w-3.5 h-3.5" />
-                              Verifikasi PO
-                            </button>
+                            permit.hasJsa ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedForLpVerify(permit)}
+                                className="inline-flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-md text-xs font-medium hover:bg-slate-800 transition"
+                              >
+                                <FileCheck className="w-3.5 h-3.5" />
+                                Verifikasi PO
+                              </button>
+                            ) : (
+                              <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
+                                Tunggu JSA Vendor
+                              </span>
+                            )
                           ) : permit.lpVerified === true ? (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 px-2.5 py-1 rounded-md border border-green-200">
                               <CheckCircle2 className="w-3.5 h-3.5" /> PO OK
@@ -408,9 +448,15 @@ export default function PermitTable({
 
                             if (permit.status === "OPEN") {
                               return (
-                                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Disetujui SHE
-                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedForClose(permit)}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-md border border-slate-300 transition cursor-pointer"
+                                  title="Tutup dan arsipkan izin kerja yang sudah selesai"
+                                >
+                                  <Archive className="w-3.5 h-3.5 text-slate-600" />
+                                  Tutup Permit
+                                </button>
                               )
                             }
 
@@ -557,9 +603,23 @@ export default function PermitTable({
       {selectedForDetail && (
         <PermitDetailModal
           permit={selectedForDetail}
+          userRole={viewerRole}
           onClose={() => setSelectedForDetail(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(selectedForClose)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedForClose(null)
+        }}
+        title="Tutup Izin Kerja (CLOSED)"
+        description={`Yakin ingin menutup dan mengarsipkan permit ${selectedForClose?.nomor} (${selectedForClose?.workName})? Setelah ditutup, pekerja tidak dapat lagi melakukan Check-In pada permit ini.`}
+        confirmLabel="Ya, Tutup Permit"
+        variant="default"
+        isLoading={isClosing}
+        onConfirm={handleClosePermit}
+      />
     </>
   )
 }

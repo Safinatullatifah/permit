@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, FileSpreadsheet, X, XCircle } from "lucide-react"
 import type { PermitRow } from "./PermitTable"
@@ -43,14 +44,23 @@ export default function PicSpkVerifyModal({
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal memproses verifikasi teknis SPK.")
+        const msg = data.error || "Gagal memproses verifikasi teknis SPK."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
+      toast.success(
+        data.message ||
+          (decision === "approve"
+            ? "Verifikasi teknis SPK disetujui."
+            : "Permit ditolak oleh PIC.")
+      )
       onClose()
       router.refresh()
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

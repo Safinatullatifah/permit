@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { AlertTriangle, CheckCircle2, ShieldAlert, ShieldCheck, X, XCircle } from "lucide-react"
 import type { PermitRow } from "./PermitTable"
@@ -42,14 +43,23 @@ export default function SheVerifyModal({ permit, onClose }: SheVerifyModalProps)
 
       const data = await res.json()
       if (!res.ok) {
-        setErrorMsg(data.error || "Gagal memproses persetujuan SHE.")
+        const msg = data.error || "Gagal memproses persetujuan SHE."
+        setErrorMsg(msg)
+        toast.error(msg)
         return
       }
 
+      toast.success(
+        data.message ||
+          (decision === "approve"
+            ? "Permit disetujui oleh SHE (OPEN)."
+            : "Permit ditolak oleh SHE.")
+      )
       onClose()
       router.refresh()
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan.")
+      toast.error("Terjadi kesalahan jaringan.")
     } finally {
       setIsSubmitting(false)
     }

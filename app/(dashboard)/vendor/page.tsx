@@ -3,22 +3,17 @@ import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
 import {
   AlertTriangle,
-  Building2,
   Calendar,
   CheckCircle2,
   Clock,
-  Edit3,
   FileSpreadsheet,
   HardHat,
   MapPin,
   MessageSquare,
   Package,
-  Plus,
   ShieldAlert,
   ShieldCheck,
-  User,
   Users,
-  Zap,
 } from "lucide-react"
 import PermitStatusBadge from "@/components/permit/PermitStatusBadge"
 
@@ -152,7 +147,6 @@ export default async function VendorPortalPage() {
       <div className="space-y-4">
         {permits.map((permit) => {
           const hasJsa = permit.jsa !== null
-          const isInitialVerified = permit.picVerified === true
 
           return (
             <div
@@ -186,53 +180,65 @@ export default async function VendorPortalPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/vendor/permits/${permit.id}/jsa`}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
-                      hasJsa
-                        ? "bg-slate-900 hover:bg-slate-800 text-white"
-                        : "bg-amber-600 hover:bg-amber-700 text-white"
-                    }`}
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5" />
-                    {hasJsa ? "JSA & Peralatan" : "Isi JSA"}
-                  </Link>
+                  {permit.picVerified === true && permit.status === "PENDING" ? (
+                    <>
+                      <Link
+                        href={`/vendor/permits/${permit.id}/jsa`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
+                          hasJsa
+                            ? "bg-slate-900 hover:bg-slate-800 text-white"
+                            : "bg-amber-600 hover:bg-amber-700 text-white"
+                        }`}
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        {hasJsa ? "JSA & Peralatan" : "Isi JSA"}
+                      </Link>
 
-                  <Link
-                    href={`/vendor/permits/${permit.id}/special-permits`}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
-                      permit.permitKhusus.length > 0 || permit.daftarApd.length > 0
-                        ? "bg-emerald-700 hover:bg-emerald-800 text-white"
-                        : "bg-blue-600 hover:bg-blue-700 text-white"
-                    }`}
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    Permit Khusus &amp; APD
-                  </Link>
+                      <Link
+                        href={`/vendor/permits/${permit.id}/special-permits`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
+                          permit.permitKhusus.length > 0 || permit.daftarApd.length > 0
+                            ? "bg-emerald-700 hover:bg-emerald-800 text-white"
+                            : "bg-blue-600 hover:bg-blue-700 text-white"
+                        }`}
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Permit Khusus &amp; APD
+                      </Link>
 
-                  <Link
-                    href={`/vendor/permits/${permit.id}/borrowed-equipment`}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
-                      permit.pinjamEquipment.length > 0
-                        ? "bg-amber-700 hover:bg-amber-800 text-white"
-                        : "bg-gray-700 hover:bg-gray-800 text-white"
-                    }`}
-                  >
-                    <Package className="w-3.5 h-3.5" />
-                    Pinjam Alat K3
-                  </Link>
+                      <Link
+                        href={`/vendor/permits/${permit.id}/borrowed-equipment`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
+                          permit.pinjamEquipment.length > 0
+                            ? "bg-amber-700 hover:bg-amber-800 text-white"
+                            : "bg-gray-700 hover:bg-gray-800 text-white"
+                        }`}
+                      >
+                        <Package className="w-3.5 h-3.5" />
+                        Pinjam Alat K3
+                      </Link>
+                    </>
+                  ) : permit.picVerified === null && permit.status === "PENDING" ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                      <Clock className="w-3.5 h-3.5" />
+                      Menunggu Verifikasi Awal PIC
+                    </span>
+                  ) : null}
 
-                  <Link
-                    href={`/vendor/permits/${permit.id}/members`}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
-                      permit.members.length > 0
-                        ? "bg-indigo-700 hover:bg-indigo-800 text-white"
-                        : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    Pekerja ({permit.members.length})
-                  </Link>
+                  {permit.picVerified === true &&
+                    (permit.status === "PENDING" || permit.status === "OPEN") && (
+                      <Link
+                        href={`/vendor/permits/${permit.id}/members`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs ${
+                          permit.members.length > 0
+                            ? "bg-indigo-700 hover:bg-indigo-800 text-white"
+                            : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                        }`}
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        Pekerja ({permit.members.length})
+                      </Link>
+                    )}
 
                   <Link
                     href={`/permits/${permit.id}/chat`}

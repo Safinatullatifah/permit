@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import prisma from "@/lib/prisma"
 import { jsaPayloadSchema } from "@/lib/validations/jsa"
+import { notifyRoles, notifyUsers } from "@/lib/notifications"
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -88,23 +89,25 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: "Permit tidak ditemukan" }, { status: 404 })
     }
 
-    // Role check: Vendor rekanan, Admin SHE, atau User internal pembuat permit
-    const isVendor = session.user.role === "VENDOR"
-    const isShe = session.user.role === "SHE"
-    const isOwner = session.user.id === permit.userId
-
-    if (!isVendor && !isShe && !isOwner) {
+    // Role check: hanya Vendor pelaksana yang berwenang mengisi JSA
+    if (session.user.role !== "VENDOR") {
       return NextResponse.json(
-        { error: "Anda tidak memiliki akses untuk mengisi atau mengubah JSA permit ini" },
+        { error: "Hanya akun Vendor pelaksana yang berwenang mengisi atau mengubah JSA" },
         { status: 403 }
       )
     }
 
-    // Jika akun vendor memiliki vendorId spesifik, pastikan permit ditugaskan ke vendor tersebut
-    if (isVendor && session.user.vendorId && session.user.vendorId !== permit.vendorId) {
+    if (session.user.vendorId && session.user.vendorId !== permit.vendorId) {
       return NextResponse.json(
         { error: "Permit ini tidak ditugaskan ke perusahaan vendor Anda" },
         { status: 403 }
+      )
+    }
+
+    if (permit.picVerified !== true || permit.status !== "PENDING") {
+      return NextResponse.json(
+        { error: "JSA hanya dapat diisi setelah verifikasi awal PIC dan selama status permit PENDING" },
+        { status: 400 }
       )
     }
 
@@ -205,6 +208,28 @@ export async function POST(req: Request, context: RouteContext) {
 
       return jsa
     })
+
+    if (permit.poNumber) {
+      await notifyRoles({
+        roles: ["LP"],
+        permitId: permit.id,
+        title: `JSA Selesai Diisi (${permit.nomor})`,
+        message: `Vendor ${permit.vendor.name} telah melengkapi JSA untuk ${permit.workName}. Siap untuk verifikasi PO oleh LP.`,
+        type: "JSA_SUBMITTED",
+        link: "/lp",
+        excludeUserId: session.user.id,
+      })
+    } else {
+      await notifyUsers({
+        userIds: [permit.picId],
+        permitId: permit.id,
+        title: `JSA Selesai Diisi (${permit.nomor})`,
+        message: `Vendor ${permit.vendor.name} telah melengkapi JSA untuk ${permit.workName}. Siap untuk verifikasi teknis SPK oleh Anda.`,
+        type: "JSA_SUBMITTED",
+        link: "/pic",
+        excludeUserId: session.user.id,
+      })
+    }
 
     return NextResponse.json({
       message: "Job Safety Analysis (JSA) berhasil disimpan!",

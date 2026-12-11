@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Users,
   Search,
@@ -16,7 +18,6 @@ import {
   MapPin,
   CheckCircle2,
   UserCheck,
-  ShieldCheck,
   Phone,
 } from "lucide-react";
 
@@ -69,6 +70,10 @@ export function LiveMonitoringTable({
   const [toastMsg, setToastMsg] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
+  const [checkOutDialog, setCheckOutDialog] = useState<{
+    recordIds: string[];
+    description: string;
+  } | null>(null);
 
   const fetchActiveWorkers = async () => {
     setIsRefreshing(true);
@@ -128,12 +133,16 @@ export function LiveMonitoringTable({
     );
   };
 
-  const handleCheckOut = async (recordIds: string[], workerName?: string) => {
-    const confirmText = workerName
-      ? `Konfirmasi Check-Out untuk ${workerName}?`
+  const handleCheckOut = (recordIds: string[], workerName?: string) => {
+    const description = workerName
+      ? `Konfirmasi Check-Out untuk pekerja "${workerName}"?`
       : `Konfirmasi Check-Out sekaligus untuk ${recordIds.length} pekerja terpilih?`;
+    setCheckOutDialog({ recordIds, description });
+  };
 
-    if (!confirm(confirmText)) return;
+  const executeCheckOut = async () => {
+    if (!checkOutDialog) return;
+    const { recordIds } = checkOutDialog;
 
     setIsActionLoading(true);
     setToastMsg(null);
@@ -151,10 +160,16 @@ export function LiveMonitoringTable({
       }
 
       setToastMsg({ type: "success", text: data.message });
+      toast.success(data.message);
       setSelectedIds((prev) => prev.filter((id) => !recordIds.includes(id)));
       await fetchActiveWorkers();
-    } catch (err: any) {
-      setToastMsg({ type: "error", text: err.message || "Terjadi kesalahan koneksi" });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan koneksi";
+      setToastMsg({
+        type: "error",
+        text: msg,
+      });
+      toast.error(msg);
     } finally {
       setIsActionLoading(false);
     }
@@ -169,10 +184,10 @@ export function LiveMonitoringTable({
       {/* Toast Alert */}
       {toastMsg && (
         <div
-          className={`print:hidden p-4 rounded-2xl border flex items-center justify-between text-sm ${
+          className={`print:hidden p-4 rounded-xl border flex items-center justify-between text-sm ${
             toastMsg.type === "success"
-              ? "bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800 text-green-700 dark:text-green-300"
-              : "bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300"
+              ? "bg-green-50 border-green-200 text-green-700"
+              : "bg-red-50 border-red-200 text-red-700"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -196,90 +211,90 @@ export function LiveMonitoringTable({
       {/* Top 4 Summary Cards (hidden on print) */}
       <div className="print:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Pekerja Aktif */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-[11px] text-gray-500 uppercase tracking-wider font-semibold">
               Pekerja di Dalam Pabrik
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-blue-600 dark:text-blue-400">
+              <span className="text-3xl font-bold text-blue-600">
                 {workers.length}
               </span>
-              <span className="text-xs text-zinc-400">Orang</span>
+              <span className="text-xs text-gray-500">Orang</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <Users className="w-6 h-6" />
           </div>
         </div>
 
         {/* Pekerjaan High Risk */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-[11px] text-gray-500 uppercase tracking-wider font-semibold">
               Pekerja High Risk
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-rose-600 dark:text-rose-400">
+              <span className="text-3xl font-bold text-rose-600">
                 {highRiskCount}
               </span>
-              <span className="text-xs text-zinc-400">Orang</span>
+              <span className="text-xs text-gray-500">Orang</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
             <ShieldAlert className="w-6 h-6" />
           </div>
         </div>
 
         {/* Peringatan Overtime */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-[11px] text-gray-500 uppercase tracking-wider font-semibold">
               Pekerja &gt; 8 Jam (Lembur)
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-amber-600 dark:text-amber-400">
+              <span className="text-3xl font-bold text-amber-600">
                 {overtimeCount}
               </span>
-              <span className="text-xs text-zinc-400">Perlu Dicek</span>
+              <span className="text-xs text-gray-500">Perlu Dicek</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <Clock className="w-6 h-6" />
           </div>
         </div>
 
         {/* Total Vendor Rekanan */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-[11px] text-gray-500 uppercase tracking-wider font-semibold">
               Vendor Rekanan Aktif
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-indigo-600 dark:text-indigo-400">
+              <span className="text-3xl font-bold text-indigo-600">
                 {activeVendorsCount}
               </span>
-              <span className="text-xs text-zinc-400">Perusahaan</span>
+              <span className="text-xs text-gray-500">Perusahaan</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
             <Building2 className="w-6 h-6" />
           </div>
         </div>
       </div>
 
       {/* Filter & Action Controls (hidden on print) */}
-      <div className="print:hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 shadow-xs space-y-4">
+      <div className="print:hidden bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Search Box */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Cari nama teknisi, nomor permit, vendor, atau area..."
-              className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-10 pr-4 py-2 text-xs rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
           </div>
 
@@ -289,13 +304,13 @@ export function LiveMonitoringTable({
               type="button"
               onClick={fetchActiveWorkers}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
               <span>Segarkan Data</span>
             </button>
 
-            <label className="inline-flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-xl cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-xs text-gray-700 px-3 py-2 border border-gray-300 bg-white rounded-lg cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={autoRefresh}
@@ -307,7 +322,7 @@ export function LiveMonitoringTable({
 
             <a
               href="/api/export/attendance"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
               title="Download seluruh rekap presensi pekerja ke Excel .xlsx"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
@@ -317,7 +332,7 @@ export function LiveMonitoringTable({
             <button
               type="button"
               onClick={handlePrintRollCall}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak Roll Call Darurat</span>
@@ -326,8 +341,8 @@ export function LiveMonitoringTable({
         </div>
 
         {/* Dropdown Filters */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
-          <div className="flex items-center gap-1.5 text-zinc-500 font-medium">
+        <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-gray-100 text-xs">
+          <div className="flex items-center gap-1.5 text-gray-500 font-medium">
             <Filter className="w-3.5 h-3.5" />
             <span>Filter:</span>
           </div>
@@ -335,7 +350,7 @@ export function LiveMonitoringTable({
           <select
             value={selectedVendor}
             onChange={(e) => setSelectedVendor(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
+            className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
           >
             <option value="">Semua Vendor Rekanan</option>
             {vendors.map((v) => (
@@ -348,7 +363,7 @@ export function LiveMonitoringTable({
           <select
             value={selectedLocation}
             onChange={(e) => setSelectedLocation(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
+            className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
           >
             <option value="">Semua Lokasi / Area</option>
             {locations.map((loc) => (
@@ -358,7 +373,7 @@ export function LiveMonitoringTable({
             ))}
           </select>
 
-          <label className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-medium cursor-pointer select-none ml-auto">
+          <label className="inline-flex items-center gap-1.5 text-amber-700 font-medium cursor-pointer select-none ml-auto">
             <input
               type="checkbox"
               checked={onlyOvertime}
@@ -372,8 +387,8 @@ export function LiveMonitoringTable({
 
       {/* Batch Action Bar (appears when items are selected) */}
       {selectedIds.length > 0 && (
-        <div className="print:hidden p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-between gap-4 shadow-sm animate-fade-in">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-900 dark:text-blue-200">
+        <div className="print:hidden p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-900">
             <UserCheck className="w-4 h-4 text-blue-600" />
             <span>{selectedIds.length} pekerja terpilih</span>
           </div>
@@ -381,7 +396,7 @@ export function LiveMonitoringTable({
             type="button"
             disabled={isActionLoading}
             onClick={() => handleCheckOut(selectedIds)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Catat Keluar ({selectedIds.length} Pekerja)</span>
@@ -404,10 +419,10 @@ export function LiveMonitoringTable({
       </div>
 
       {/* Main Table */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl overflow-hidden shadow-xs">
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 uppercase tracking-wider font-semibold border-b border-zinc-200 dark:border-zinc-800">
+            <thead className="bg-gray-50 text-gray-500 uppercase tracking-wider font-semibold border-b border-gray-200">
               <tr>
                 <th className="print:hidden px-4 py-3.5 w-10 text-center">
                   <input
@@ -428,7 +443,7 @@ export function LiveMonitoringTable({
                 <th className="print:hidden px-4 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <tbody className="divide-y divide-gray-200">
               {filteredWorkers.length > 0 ? (
                 filteredWorkers.map((w) => {
                   const isSelected = selectedIds.includes(w.recordId);
@@ -436,9 +451,7 @@ export function LiveMonitoringTable({
                     <tr
                       key={w.recordId}
                       className={`transition-colors ${
-                        isSelected
-                          ? "bg-blue-50/60 dark:bg-blue-950/30"
-                          : "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
+                        isSelected ? "bg-blue-50/70" : "hover:bg-gray-50"
                       }`}
                     >
                       <td className="print:hidden px-4 py-3.5 text-center">
@@ -452,14 +465,14 @@ export function LiveMonitoringTable({
 
                       {/* Info Teknisi */}
                       <td className="px-4 py-3.5">
-                        <div className="font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                        <div className="font-bold text-gray-900 flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" />
                           <span>{w.name}</span>
                         </div>
-                        <div className="text-[11px] text-zinc-500 flex items-center gap-2 mt-0.5">
+                        <div className="text-[11px] text-gray-500 flex items-center gap-2 mt-0.5">
                           <span>{w.position || "Teknisi"}</span>
                           {w.phone && (
-                            <span className="flex items-center gap-0.5 text-zinc-400">
+                            <span className="flex items-center gap-0.5 text-gray-400">
                               <Phone className="w-3 h-3" /> {w.phone}
                             </span>
                           )}
@@ -468,10 +481,10 @@ export function LiveMonitoringTable({
 
                       {/* Info Vendor */}
                       <td className="px-4 py-3.5">
-                        <span className="font-semibold text-zinc-800 dark:text-zinc-200 block">
+                        <span className="font-semibold text-gray-800 block">
                           {w.vendorName}
                         </span>
-                        <span className="text-[11px] text-zinc-400 font-mono">
+                        <span className="text-[11px] text-gray-400 font-mono">
                           {w.certNomor}
                         </span>
                       </td>
@@ -483,26 +496,26 @@ export function LiveMonitoringTable({
                             {w.permitNomor}
                           </span>
                           {w.isHighRisk && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
                               HIGH RISK
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-zinc-500 flex items-center gap-1 mt-0.5">
-                          <MapPin className="w-3 h-3 text-zinc-400 shrink-0" />
+                        <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
+                          <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
                           <span>{w.location}</span>
                         </div>
                       </td>
 
                       {/* Jam Masuk */}
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className="font-mono text-zinc-700 dark:text-zinc-300 font-medium block">
+                        <span className="font-mono text-gray-700 font-medium block">
                           {new Date(w.jamMasuk).toLocaleTimeString("id-ID", {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
                         </span>
-                        <span className="text-[10px] text-zinc-400">
+                        <span className="text-[10px] text-gray-400">
                           {new Date(w.jamMasuk).toLocaleDateString("id-ID", {
                             day: "2-digit",
                             month: "short",
@@ -513,12 +526,12 @@ export function LiveMonitoringTable({
                       {/* Durasi di Dalam */}
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         {w.isOvertime ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                             <Clock className="w-3 h-3 text-amber-600" />
                             {w.durationText} (Lembur)
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
                             <Clock className="w-3 h-3 text-emerald-600" />
                             {w.durationText}
                           </span>
@@ -531,7 +544,7 @@ export function LiveMonitoringTable({
                           type="button"
                           disabled={isActionLoading}
                           onClick={() => handleCheckOut([w.recordId], w.name)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold text-[11px] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-[11px] transition-colors cursor-pointer"
                           title="Catat pekerja keluar pabrik"
                         >
                           <LogOut className="w-3.5 h-3.5 text-red-600" />
@@ -543,7 +556,7 @@ export function LiveMonitoringTable({
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-zinc-400 italic">
+                  <td colSpan={7} className="px-4 py-12 text-center text-gray-500">
                     Tidak ada pekerja vendor yang sesuai dengan filter pencarian.
                   </td>
                 </tr>
@@ -552,6 +565,19 @@ export function LiveMonitoringTable({
           </table>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(checkOutDialog)}
+        onOpenChange={(open) => {
+          if (!open) setCheckOutDialog(null);
+        }}
+        title="Konfirmasi Check-Out Pekerja"
+        description={checkOutDialog?.description || ""}
+        confirmLabel="Ya, Check-Out"
+        variant="default"
+        isLoading={isActionLoading}
+        onConfirm={executeCheckOut}
+      />
     </div>
   );
 }
