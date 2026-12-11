@@ -54,15 +54,15 @@ export default async function VendorMembersPage({ params }: VendorMembersPagePro
 
   if (!permit) {
     return (
-      <div className="max-w-2xl mx-auto my-12 p-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 mx-auto flex items-center justify-center">
+      <div className="max-w-2xl mx-auto my-12 p-8 bg-white border border-gray-200 rounded-2xl shadow-sm text-center space-y-4">
+        <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 mx-auto flex items-center justify-center">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+        <h2 className="text-xl font-bold text-gray-900">
           Izin Kerja (Permit) Tidak Ditemukan
         </h2>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          ID permit yang Anda tuju (<code className="font-mono text-zinc-800 dark:text-zinc-200">{id}</code>) tidak terdaftar dalam sistem. Pastikan Anda membuka halaman pekerja melalui tombol <strong>Pekerja</strong> di Portal Rekanan Vendor.
+        <p className="text-sm text-gray-500">
+          ID permit yang Anda tuju (<code className="font-mono text-gray-800">{id}</code>) tidak terdaftar dalam sistem. Pastikan Anda membuka halaman pekerja melalui tombol <strong>Pekerja</strong> di Portal Rekanan Vendor.
         </p>
         <div className="pt-2">
           <Link

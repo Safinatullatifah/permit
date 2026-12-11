@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { Prisma, Role } from "@prisma/client"
 import { revalidatePath } from "next/cache"
+import bcrypt from "bcryptjs"
 
 const PATH = "/she/users"
 
@@ -19,9 +20,10 @@ export async function createUser(formData: FormData) {
   }
 
   try {
+    const hashedPassword = bcrypt.hashSync(password, 10)
     const userData: Prisma.UserUncheckedCreateInput = {
       username,
-      password,
+      password: hashedPassword,
       full_name: fullName,
       role,
     }
@@ -74,7 +76,7 @@ export async function updateUser(id: string, formData: FormData) {
     }
 
     if (password) {
-      updateData.password = password
+      updateData.password = bcrypt.hashSync(password, 10)
     }
 
     await prisma.user.update({

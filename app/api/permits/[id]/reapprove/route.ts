@@ -34,10 +34,14 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: "Permit tidak ditemukan" }, { status: 404 })
     }
 
-    // Hanya pemohon permit (USER) atau Admin SHE yang berwenang mengajukan ulang permit yang ditolak
+    // Pemohon permit (USER), Admin SHE, atau Vendor pelaksana yang ditugaskan berwenang mengajukan ulang permit yang ditolak
     const isOwner = permit.userId === session.user.id
     const isShe = session.user.role === "SHE"
-    if (!isOwner && !isShe) {
+    const isAssignedVendor =
+      session.user.role === "VENDOR" &&
+      Boolean(session.user.vendorId) &&
+      session.user.vendorId === permit.vendorId
+    if (!isOwner && !isShe && !isAssignedVendor) {
       return NextResponse.json(
         { error: "Anda tidak memiliki wewenang untuk mengajukan ulang permit ini" },
         { status: 403 }

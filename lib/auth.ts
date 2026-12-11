@@ -1,5 +1,6 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
+import bcrypt from "bcryptjs"
 import prisma from "@/lib/prisma"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -19,9 +20,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         if (!user) return null
 
-        // PENTING: Untuk tahap awal (seeder), kita mencocokkan password teks biasa.
-        // Nanti password harus di-hash menggunakan bcrypt.compareSync
-        const passwordsMatch = credentials.password === user.password
+        const isHashed =
+          user.password.startsWith("$2a$") ||
+          user.password.startsWith("$2b$") ||
+          user.password.startsWith("$2y$")
+        const passwordsMatch = isHashed
+          ? bcrypt.compareSync(credentials.password as string, user.password)
+          : credentials.password === user.password
 
         if (passwordsMatch) {
           return {

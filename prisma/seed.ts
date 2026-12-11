@@ -1,4 +1,5 @@
 import { PrismaClient, Role } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
@@ -97,13 +98,18 @@ async function main() {
   ]
 
   for (const userData of usersToSeed) {
+    const hashedPassword = bcrypt.hashSync(userData.password, 10)
     await prisma.user.upsert({
       where: { username: userData.username },
       update: {
         role: userData.role,
         vendorId: userData.vendorId,
+        password: hashedPassword,
       },
-      create: userData,
+      create: {
+        ...userData,
+        password: hashedPassword,
+      },
     })
   }
 

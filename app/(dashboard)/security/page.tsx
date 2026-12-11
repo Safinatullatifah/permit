@@ -85,14 +85,14 @@ export default async function SecurityGatePage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
             Sistem Kontrol Akses Gerbang (Access Gate Control)
           </div>
-          <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-gray-900">
             Pos Keamanan &amp; Verifikasi Presensi QR
           </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             Pindai QR Code e-Sertifikat K3 untuk memverifikasi izin masuk pekerja vendor dan mencatat jam kehadiran.
           </p>
         </div>
@@ -101,12 +101,12 @@ export default async function SecurityGatePage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/security/monitoring"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
           >
             <Users className="w-4 h-4" />
             <span>Live Monitoring Pekerja ({activeInsideCount})</span>
           </Link>
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
             <span>Security Gate Live Active</span>
           </div>
@@ -116,55 +116,55 @@ export default async function SecurityGatePage() {
       {/* Quick Summary Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Card 1: Sedang di dalam pabrik */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
               Pekerja di Dalam Pabrik
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-blue-600 dark:text-blue-400">
+              <span className="text-3xl font-bold text-blue-600">
                 {activeInsideCount}
               </span>
-              <span className="text-xs text-zinc-400">Orang Aktif</span>
+              <span className="text-xs text-gray-500">Orang Aktif</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <Users className="w-6 h-6" />
           </div>
         </div>
 
         {/* Card 2: Total Check-In Hari Ini */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
               Total Check-In Masuk
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400">
+              <span className="text-3xl font-bold text-emerald-600">
                 {totalCheckInToday}
               </span>
-              <span className="text-xs text-zinc-400">Kunjungan</span>
+              <span className="text-xs text-gray-500">Kunjungan</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <LogIn className="w-6 h-6" />
           </div>
         </div>
 
         {/* Card 3: Total Check-Out Hari Ini */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">
+            <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
               Total Check-Out Keluar
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-zinc-700 dark:text-zinc-300">
+              <span className="text-3xl font-bold text-gray-700">
                 {totalCheckOutToday}
               </span>
-              <span className="text-xs text-zinc-400">Pekerja Pulang</span>
+              <span className="text-xs text-gray-500">Pekerja Pulang</span>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center">
             <LogOut className="w-6 h-6" />
           </div>
         </div>

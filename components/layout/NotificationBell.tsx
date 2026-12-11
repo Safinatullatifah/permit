@@ -76,33 +76,33 @@ export function NotificationBell() {
     switch (type) {
       case "CHAT_MESSAGE":
         return {
-          bg: "bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300",
+          bg: "bg-blue-100 text-blue-600",
           icon: <MessageSquare className="w-3.5 h-3.5" />,
         };
       case "PERMIT_APPROVED":
         return {
-          bg: "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300",
+          bg: "bg-emerald-100 text-emerald-600",
           icon: <CheckCircle2 className="w-3.5 h-3.5" />,
         };
       case "PERMIT_REJECTED":
         return {
-          bg: "bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300",
+          bg: "bg-rose-100 text-rose-600",
           icon: <XCircle className="w-3.5 h-3.5" />,
         };
       case "JSA_SUBMITTED":
       case "PERMIT_VERIFIED":
         return {
-          bg: "bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300",
+          bg: "bg-amber-100 text-amber-600",
           icon: <FileCheck className="w-3.5 h-3.5" />,
         };
       case "PERMIT_NEW":
         return {
-          bg: "bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300",
+          bg: "bg-indigo-100 text-indigo-600",
           icon: <AlertCircle className="w-3.5 h-3.5" />,
         };
       default:
         return {
-          bg: "bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300",
+          bg: "bg-blue-100 text-blue-600",
           icon: <Info className="w-3.5 h-3.5" />,
         };
     }
@@ -113,7 +113,7 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+        className="relative p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
         title="Pemberitahuan Sistem"
       >
         <Bell className="w-5 h-5" />
@@ -126,15 +126,15 @@ export function NotificationBell() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl z-50 overflow-hidden animate-fade-in">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 overflow-hidden">
           {/* Header */}
-          <div className="p-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <div className="p-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50/70">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100">
+              <span className="font-bold text-xs text-gray-900">
                 Notifikasi Sistem
               </span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
                   {unreadCount} Baru
                 </span>
               )}
@@ -144,7 +144,7 @@ export function NotificationBell() {
               <button
                 type="button"
                 onClick={() => handleMarkAsRead()}
-                className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
               >
                 Tandai semua dibaca
               </button>
@@ -152,7 +152,7 @@ export function NotificationBell() {
           </div>
 
           {/* List */}
-          <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+          <div className="max-h-80 overflow-y-auto divide-y divide-gray-100 text-xs">
             {notifications.length > 0 ? (
               notifications.map((n) => (
                 <div
@@ -162,8 +162,8 @@ export function NotificationBell() {
                   }}
                   className={`p-3.5 transition-colors cursor-pointer ${
                     n.isRead
-                      ? "hover:bg-zinc-50 dark:hover:bg-zinc-800/40 opacity-70"
-                      : "bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50/70 font-medium"
+                      ? "hover:bg-gray-50 opacity-75"
+                      : "bg-blue-50/50 hover:bg-blue-50 font-medium"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -179,10 +179,10 @@ export function NotificationBell() {
                         );
                       })()}
                       <div>
-                        <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
+                        <h4 className="font-bold text-gray-900 text-xs">
                           {n.title}
                         </h4>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-0.5 line-clamp-2">
+                        <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-2">
                           {n.message}
                         </p>
                       </div>
@@ -193,7 +193,7 @@ export function NotificationBell() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-zinc-400 mt-2 pl-8">
+                  <div className="flex items-center justify-between text-[10px] text-gray-400 mt-2 pl-8">
                     <span>
                       {new Date(n.createdAt).toLocaleTimeString("id-ID", {
                         hour: "2-digit",

@@ -72,21 +72,21 @@ export default async function PermitChatPage({ params }: PermitChatPageProps) {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-2">
             <MessageSquare className="w-3.5 h-3.5" />
             Ruang Komunikasi &amp; Klarifikasi Permit
           </div>
-          <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
+          <h1 className="text-2xl font-bold text-gray-900">
             Diskusi Permit {permit.nomor}
           </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             {permit.workName} • Vendor: {permit.vendor.name}
           </p>
         </div>
 
         <Link
           href={backLink}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors w-fit"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors w-fit shadow-2xs"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali ke Dashboard</span>

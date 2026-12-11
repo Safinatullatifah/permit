@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react"
 import PermitStatusBadge from "@/components/permit/PermitStatusBadge"
+import VendorReapproveButton from "@/components/permit/VendorReapproveButton"
 
 function formatDate(iso: Date): string {
   try {
@@ -247,6 +248,35 @@ export default async function VendorPortalPage() {
                     <MessageSquare className="w-3.5 h-3.5" />
                     Diskusi
                   </Link>
+
+                  {permit.status === "REJECTED" && (
+                    <VendorReapproveButton
+                      permit={{
+                        id: permit.id,
+                        nomor: permit.nomor,
+                        workName: permit.workName,
+                        location: permit.location,
+                        startDate: permit.startDate.toISOString(),
+                        endDate: permit.endDate.toISOString(),
+                        poNumber: permit.poNumber,
+                        spkNumber: permit.spkNumber,
+                        isHighRisk: permit.isHighRisk,
+                        picVerified: permit.picVerified,
+                        picVerifiedAt: permit.picVerifiedAt ? permit.picVerifiedAt.toISOString() : null,
+                        lpVerified: permit.lpVerified,
+                        userVerified: permit.userVerified,
+                        sheVerifiedAt: permit.sheVerifiedAt ? permit.sheVerifiedAt.toISOString() : null,
+                        status: permit.status,
+                        remarkPic: permit.remarkPic,
+                        remarkLp: permit.remarkLp,
+                        remarkUser: permit.remarkUser,
+                        remarkShe: permit.remarkShe,
+                        vendor: permit.vendor,
+                        pic: permit.pic,
+                        user: permit.user,
+                      }}
+                    />
+                  )}
                 </div>
               </div>
 
